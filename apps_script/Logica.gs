@@ -725,7 +725,7 @@ function nomeOcorrencias(base) {
   return `${base} - ocorrencias.txt`;
 }
 
-/** Arquivo de ocorrências com o mesmo cabeçalho do gerador no computador (relatorio/principal.py). */
+/** Cabeçalho e lista de ocorrências salvos ao lado do relatório no Drive. */
 function textoOcorrencias(nomeRelatorio, nomePlanilha, geradoEm, ocorrencias) {
   const linhas = [
     `Relatório: ${nomeRelatorio}`,

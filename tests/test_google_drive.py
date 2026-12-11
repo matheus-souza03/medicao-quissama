@@ -3,7 +3,7 @@ import json
 import pytest
 
 from relatorio import google_drive
-from relatorio.google_drive import ErroCredenciais, baixar_fotos, carregar_credenciais, id_do_link
+from relatorio.google_drive import ErroCredenciais, baixar_fotos, id_do_link
 from relatorio.imagens import ErroFoto
 from relatorio.planilha import ErroPlanilha
 from tests.auxiliares import foto_jpeg
@@ -19,17 +19,6 @@ from tests.auxiliares import foto_jpeg
 )
 def test_id_do_link(link, esperado):
     assert id_do_link(link) == esperado
-
-
-def test_sem_arquivo_de_credenciais(tmp_path):
-    with pytest.raises(ErroCredenciais, match="Nenhum arquivo de credenciais"):
-        carregar_credenciais(tmp_path)
-
-
-def test_arquivo_que_nao_e_credencial(tmp_path):
-    (tmp_path / "qualquer.json").write_text(json.dumps({"nome": "teste"}))
-    with pytest.raises(ErroCredenciais, match="é uma credencial do Google válida"):
-        carregar_credenciais(tmp_path)
 
 
 class RespostaFalsa:

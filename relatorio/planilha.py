@@ -54,18 +54,6 @@ class Registro:
     foto_de_dia: bool = False  # caixa "Foto de dia" marcada: entra no relatório mesmo fora do horário
 
 
-def localizar_planilha(pasta: Path) -> tuple[Path, list[Path]]:
-    """Retorna a planilha .xlsx mais recente da pasta e a lista das outras encontradas."""
-    candidatas = sorted(
-        (p for p in pasta.glob("*.xlsx") if not p.name.startswith(("~$", "."))),
-        key=lambda p: p.stat().st_mtime,
-        reverse=True,
-    )
-    if not candidatas:
-        raise ErroPlanilha(f'Nenhuma planilha (.xlsx) foi encontrada na pasta "{pasta.name}".')
-    return candidatas[0], candidatas[1:]
-
-
 def ler_registros(arquivo: Path | BinaryIO, ate_linha: int | None = None) -> list[Registro]:
     """Lê os registros na ordem da planilha, ignorando linhas totalmente vazias.
 

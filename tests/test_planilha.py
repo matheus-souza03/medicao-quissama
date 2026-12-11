@@ -1,11 +1,9 @@
 import datetime as dt
 import io
-import os
-import time
 
 import pytest
 
-from relatorio.planilha import ErroPlanilha, formatar_numero, ler_data_hora, ler_registros, limpar_endereco, localizar_planilha, marcado
+from relatorio.planilha import ErroPlanilha, formatar_numero, ler_data_hora, ler_registros, limpar_endereco, marcado
 from tests.auxiliares import CABECALHO_LANCAMENTOS, criar_planilha, link, planilha_do_app
 
 
@@ -71,20 +69,6 @@ def test_planilha_sem_as_colunas_esperadas(tmp_path):
     livro.save(tmp_path / "outra.xlsx")
     with pytest.raises(ErroPlanilha, match="colunas esperadas"):
         ler_registros(tmp_path / "outra.xlsx")
-
-
-def test_localizar_planilha_usa_a_mais_recente(tmp_path):
-    antiga = criar_planilha(tmp_path / "antiga.xlsx", [])
-    nova = criar_planilha(tmp_path / "nova.xlsx", [])
-    (tmp_path / "~$nova.xlsx").write_bytes(b"arquivo temporario do Excel")
-    os.utime(antiga, (time.time() - 3600, time.time() - 3600))
-
-    assert localizar_planilha(tmp_path) == (nova, [antiga])
-
-
-def test_localizar_planilha_sem_arquivo(tmp_path):
-    with pytest.raises(ErroPlanilha, match="Nenhuma planilha"):
-        localizar_planilha(tmp_path)
 
 
 def test_aba_lancamentos_mesmo_nao_sendo_a_primeira():

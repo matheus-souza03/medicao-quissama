@@ -22,8 +22,8 @@ em nome dela.
    `https://drive.google.com/drive/folders/`**`1AbC...xyz`**
 4. Compartilhe **a planilha e a pasta das fotos** como **Leitor** com o e-mail da conta de
    serviço do gerador do relatório. O e-mail está no campo `"client_email"` do arquivo `.json`
-   da pasta `credenciais/` do gerador. Abra esse arquivo no seu computador e copie só o e-mail.
-   Não envie o arquivo para ninguém.
+   da conta de serviço (ou nas variáveis de ambiente da função Lambda). Copie só o e-mail e
+   não envie o arquivo para ninguém.
 
 Não precisa criar a aba "Lançamentos". O script cria a aba e o cabeçalho no primeiro envio.
 Enquanto a aba não tiver nenhum lançamento, o script refaz o cabeçalho na ordem certa sempre que
@@ -120,7 +120,7 @@ Uma data por célula, a partir da linha 2:
 
 | Coluna | Formato | O que colocar |
 |--------|---------|---------------|
-| Feriados municipais (repetem todo ano) | DD/MM | **`12/06`** (o feriado que hoje está no `configuracao.ini` do gerador no computador) |
+| Feriados municipais (repetem todo ano) | DD/MM | **`12/06`** |
 | Outros dias sem expediente | DD/MM/AAAA | Pontos facultativos decretados, por exemplo `20/11/2026` |
 | Dias com expediente | DD/MM/AAAA | Dias que seriam folga, mas em que houve trabalho |
 
@@ -175,11 +175,8 @@ editou, apagou ou inseriu linhas nesse trecho, ele recusa com _"A planilha mudou
 foi gerado. Gere de novo."_ e não apaga nada. O mesmo vale se passarem mais de 24 horas entre gerar e
 fechar.
 
-Se a janela disser _"O gerador não respondeu"_, gere o relatório no computador (`LEIAME.md` do projeto,
-"Alternativa: gerar no computador"). Quando o gerador voltar, abra **Relatório > Fechar mês** com as mesmas datas e o mesmo nome, gere e
-clique em **Fechar o mês**: é isso que passa as linhas usadas para **Lançamentos Antigos** e as tira da
-aba. O relatório gerado de novo é o mesmo (mesmas linhas); pode apagá-lo da pasta dele, dentro de
-**Relatórios**.
+Se a janela disser _"O gerador não respondeu"_, tente de novo em alguns minutos. Se continuar, verifique
+os logs da função Lambda no CloudWatch (`docs/lancamento_offline/servidor_gerador.md`, passo 8).
 
 ### Lançamentos registrados à noite
 

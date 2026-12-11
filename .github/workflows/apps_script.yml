@@ -1,6 +1,12 @@
 name: CI/CD Apps Script
 
 on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "apps_script/**"
+      - ".github/workflows/apps_script.yml"
   push:
     branches:
       - main

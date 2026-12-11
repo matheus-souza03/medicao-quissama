@@ -1,3 +1,2 @@
--r requirements.txt
--r requirements-opcional.txt
+-r requirements-servidor.txt
 pytest>=8.0

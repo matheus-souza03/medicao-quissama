@@ -5,5 +5,4 @@ Pillow>=10.0
 holidays>=0.45
 python-dateutil>=2.8
 google-auth>=2.20
-google-auth-oauthlib>=1.0
 requests>=2.31

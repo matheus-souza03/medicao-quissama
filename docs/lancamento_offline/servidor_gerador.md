@@ -88,11 +88,10 @@ Se o repositório passar a ser privado, use uma destas formas:
   a pasta pelo Finder/Explorer, porque isso levaria o `.json`. No CloudShell, use **Actions > Upload
   file** e depois `mkdir relatorio-fotografico && cd relatorio-fotografico && unzip ../gerador.zip`.
 
-**Credencial do Google.** O servidor usa a **mesma conta de serviço** do gerador no computador: o
-`.json` da pasta `credenciais/` (só leitura, e só enxerga o que foi compartilhado com ela). No
-CloudShell, **Actions > Upload file** > escolha esse `.json`. Ele vai para a pasta inicial
-(`~/nome-do-arquivo.json`). O script guarda uma cópia na configuração da função e oferece apagar o
-arquivo do CloudShell. Responda **S**.
+**Credencial do Google.** O servidor usa o arquivo `.json` da **conta de serviço do Google** (só
+leitura, e só enxerga o que foi compartilhado com ela). No CloudShell, **Actions > Upload file** >
+escolha esse `.json`. Ele vai para a pasta inicial (`~/nome-do-arquivo.json`). O script guarda uma cópia
+na configuração da função e oferece apagar o arquivo do CloudShell. Responda **S**.
 
 ## 4. Publicar
 
@@ -251,7 +250,7 @@ Medido em 03/11/2026, no mesmo ambiente do Lambda (Amazon Linux, Python 3.12, CP
 0,8 s por foto:
 
 - **16 downloads simultâneos (o que o script configura):** ~15 s no total.
-- **6 downloads simultâneos (o padrão do gerador no computador):** ~36 s. A montagem do `.docx` leva
+- **6 downloads simultâneos (valor padrão no código):** ~36 s. A montagem do `.docx` leva
   ~2 s; o resto é download.
 - **Tamanho:** as fotos reais já reduzidas a 600 px têm em média 54 KB. Um mês de ~250 fotos dá um
   `.docx` de ~14 MB e uma resposta de ~18 MB (o base64 aumenta 1/3).
@@ -276,24 +275,19 @@ Limites que importam:
 | `não foi possível liberar a URL da função` com `--invoked-via-function-url`              | O `aws` do CloudShell está desatualizado. Feche e abra o CloudShell, ou rode **Actions > Restart**.                                                   |
 | 403 em **todos** os pedidos, até no teste de vida                                        | A URL está sem as permissões públicas. Rode `bash aws/publicar_lambda.sh` de novo: ele recoloca as duas.                                              |
 | Resposta 403 só no `/gerar`, com o código certo                                          | O `CHAVE_GERADOR` da função e o das Propriedades do script estão diferentes. Refaça o passo 7.                                                        |
-| "O servidor não tem as credenciais do Google" ou "não é o .json de uma conta de serviço" | Rode `bash aws/publicar_lambda.sh --configurar` e informe o `.json` da pasta `credenciais/`.                                                          |
+| "O servidor não tem as credenciais do Google" ou "não é o .json de uma conta de serviço" | Rode `bash aws/publicar_lambda.sh --configurar` e informe o `.json` da conta de serviço do Google.                                                    |
 | "O Google recusou as credenciais do servidor"                                            | A chave da conta de serviço foi apagada ou desativada no Google Cloud. Crie outra chave (LEIAME.md, Opção A) e rode `--configurar`.                   |
 | "O gerador não tem acesso a esta planilha"                                               | Compartilhe a planilha como Leitor com o e-mail mostrado.                                                                                             |
 | "A Google Drive API não está ativada"                                                    | No Google Cloud do projeto da conta de serviço, ative a Google Drive API (APIs e serviços > Biblioteca).                                              |
 | "O gerador não respondeu" na planilha, mas o log mostra a geração terminando          | A geração passou dos ~60 s que o Apps Script espera. Aumente `DOWNLOADS_SIMULTANEOS` (passo 4) ou gere um período menor.                              |
-| Conta da AWS fechada ao fim do plano gratuito                                            | Passe para o plano pago antes do fim (passo 1.2). Enquanto isso, gere no computador e feche o mês pela planilha quando o gerador voltar (`apps_script/LEIA-ME.md`, item 7). |
+| Conta da AWS fechada ao fim do plano gratuito                                            | Passe para o plano pago antes do fim (passo 1.2).                                                                                                     |
 
-## Rodar no computador (para desenvolver)
+## Testes e pacote
 
 ```bash
-pip install -r requirements-servidor.txt -r requirements-dev.txt
+pip install -r requirements-dev.txt
 python -m pytest
-CHAVE_GERADOR=teste flask --app relatorio.servidor run --port 8080
 ```
-
-Para testar com o Google de verdade no computador, coloque o conteúdo do `.json` da pasta
-`credenciais/` na variável `GOOGLE_CREDENCIAIS_JSON` antes do `flask run`:
-`export GOOGLE_CREDENCIAIS_JSON="$(cat credenciais/*.json)"`.
 
 Para só montar o pacote do Lambda e conferir o conteúdo: `bash aws/publicar_lambda.sh --pacote`. O
 pacote fica em `build/relatorio-gerador.zip`, que não vai para o Git.

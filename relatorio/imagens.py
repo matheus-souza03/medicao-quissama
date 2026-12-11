@@ -6,13 +6,6 @@ from io import BytesIO
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-try:  # suporte a fotos HEIC (iPhone); opcional
-    import pillow_heif
-
-    pillow_heif.register_heif_opener()
-except ImportError:
-    pass
-
 # A foto ocupa cerca de 3,5 x 5 cm no relatório: 600 px no lado maior dá ~300 dpi,
 # boa qualidade de impressão sem deixar o .docx pesado demais para enviar por e-mail.
 LADO_MAXIMO_PX = 600

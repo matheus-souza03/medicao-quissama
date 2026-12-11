@@ -1,6 +1,12 @@
 name: Deploy GitHub Pages
 
 on: # Definições dos gatilhos
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "app_campo/**"
+      - ".github/workflows/app_campo.yml"
   push: # Sempre que der um push
     branches:
       - main # Na branch main
@@ -19,11 +25,32 @@ concurrency: # Define estratégias de concorrência
   cancel-in-progress: false
 
 jobs:
-  build: # Empacota a pasta app_campo num artifact
+  testes: # Roda os testes unitários do app de campo
     runs-on: ubuntu-latest
     steps:
       - name: Baixar o código
         uses: actions/checkout@v4
+
+      - name: Instalar o Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Rodar os testes
+        run: node --test "app_campo/tests/*.test.js"
+
+  build: # Empacota apenas os arquivos de produção da pasta app_campo num artifact
+    needs: testes
+    if: github.event_name != 'pull_request' # Em PR só testa
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Preparar arquivos de produção
+        run: |
+          mkdir -p _site
+          rsync -a --exclude='tests' --exclude='LEIA-ME.md' --exclude='.DS_Store' app_campo/ _site/
 
       - name: Configurar o Pages
         uses: actions/configure-pages@v5
@@ -31,10 +58,11 @@ jobs:
       - name: Empacotar os arquivos
         uses: actions/upload-pages-artifact@v3
         with:
-          path: ./app_campo
+          path: ./_site
 
   deploy: # Publica no Pages o artifact gerado pelo build
     needs: build
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

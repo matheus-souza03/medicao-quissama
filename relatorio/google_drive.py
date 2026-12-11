@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import os
 import random
-import sys
 import tempfile
 import threading
 import time
@@ -19,7 +18,6 @@ import requests
 from google.auth.exceptions import DefaultCredentialsError, GoogleAuthError, RefreshError
 from google.auth.transport.requests import AuthorizedSession, Request
 from google.oauth2 import service_account
-from google.oauth2.credentials import Credentials
 
 from .imagens import ErroFoto, processar_imagem
 from .planilha import ErroPlanilha
@@ -28,7 +26,6 @@ ESCOPOS = ["https://www.googleapis.com/auth/drive.readonly"]
 URL_ARQUIVO = "https://www.googleapis.com/drive/v3/files/{id}"
 URL_EXPORTAR = "https://www.googleapis.com/drive/v3/files/{id}/export"
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-ARQUIVO_TOKEN = "token.json"  # login OAuth salvo (gerado pelo programa)
 VARIAVEL_CREDENCIAIS = "GOOGLE_CREDENCIAIS_JSON"  # no servidor: conteúdo do .json da conta de serviço
 TENTATIVAS = 4
 TAMANHO_MAXIMO_BYTES = 60 * 1024 * 1024  # acima disso provavelmente é um vídeo, não uma foto
@@ -62,17 +59,6 @@ class _GrandeDemais(Exception):
     pass
 
 
-def pasta_cache_padrao() -> Path:
-    """Cache das fotos fora da pasta do projeto, que pode estar sincronizada na nuvem."""
-    if sys.platform == "win32":
-        base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
-    elif sys.platform == "darwin":
-        base = Path.home() / "Library" / "Caches"
-    else:
-        base = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    return base / "relatorio_fotografico" / "fotos"
-
-
 def pasta_cache_servidor() -> Path:
     """No servidor os arquivos não ficam entre execuções: o cache vale só enquanto a instância vive."""
     return Path(tempfile.gettempdir()) / "relatorio_fotografico" / "fotos"
@@ -90,29 +76,6 @@ def id_do_link(link: str) -> str | None:
     if "d" in partes and partes.index("d") + 1 < len(partes):
         return partes[partes.index("d") + 1] or None
     return None
-
-
-def carregar_credenciais(pasta: Path):
-    """Usa o primeiro .json válido da pasta: conta de serviço ou ID do cliente OAuth (login)."""
-    arquivos = sorted(p for p in pasta.glob("*.json") if p.name != ARQUIVO_TOKEN)
-    if not arquivos:
-        raise ErroCredenciais(
-            f'Nenhum arquivo de credenciais (.json) foi encontrado na pasta "{pasta.name}". '
-            "Siga o passo a passo do LEIAME.md para criar o acesso ao Google Drive."
-        )
-    for caminho in arquivos:
-        try:
-            info = json.loads(caminho.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if info.get("type") == "service_account":
-            return service_account.Credentials.from_service_account_info(info, scopes=ESCOPOS)
-        if "installed" in info or "web" in info:
-            return _credenciais_oauth(caminho, pasta / ARQUIVO_TOKEN)
-    raise ErroCredenciais(
-        f'Nenhum arquivo .json da pasta "{pasta.name}" é uma credencial do Google válida '
-        "(conta de serviço ou ID do cliente OAuth)."
-    )
 
 
 def credenciais_do_servidor():
@@ -177,32 +140,6 @@ def exportar_planilha(credenciais, planilha_id: str, sessao: AuthorizedSession |
         ) from None
 
 
-def _credenciais_oauth(arquivo_cliente: Path, arquivo_token: Path) -> Credentials:
-    from google_auth_oauthlib.flow import InstalledAppFlow
-
-    credenciais = None
-    if arquivo_token.exists():
-        try:
-            credenciais = Credentials.from_authorized_user_file(str(arquivo_token), ESCOPOS)
-        except ValueError:
-            credenciais = None
-    if credenciais and credenciais.expired and credenciais.refresh_token:
-        try:
-            credenciais.refresh(Request())
-        except RefreshError:  # login expirado ou revogado: pede de novo
-            credenciais = None
-    if not credenciais or not credenciais.valid:
-        print("Abrindo o navegador para você entrar na conta Google que tem acesso às fotos...")
-        fluxo = InstalledAppFlow.from_client_secrets_file(str(arquivo_cliente), ESCOPOS)
-        credenciais = fluxo.run_local_server(
-            port=0,
-            authorization_prompt_message="Se o navegador não abrir sozinho, acesse este endereço: {url}",
-            success_message="Login concluído. Pode fechar esta aba e voltar ao programa.",
-        )
-    arquivo_token.write_text(credenciais.to_json(), encoding="utf-8")
-    return credenciais
-
-
 def baixar_fotos(
     credenciais,
     ids: list[str],
@@ -249,7 +186,7 @@ def baixar_fotos(
     return resultado
 
 
-def _garantir_token(credenciais, origem: str = "da pasta credenciais") -> None:
+def _garantir_token(credenciais, origem: str = "do servidor") -> None:
     if credenciais.valid:
         return
     try:

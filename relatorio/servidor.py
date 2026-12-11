@@ -3,8 +3,6 @@
 Contrato em docs/lancamento_offline/especificacao.md ("Geração do relatório"). O servidor lê a planilha
 direto do Drive como a conta de serviço, monta o .docx e devolve tudo na resposta. Não grava nada
 no Drive. Publicação: docs/lancamento_offline/servidor_gerador.md e aws/publicar_lambda.sh.
-
-Rodar no computador (teste): CHAVE_GERADOR=teste flask --app relatorio.servidor run
 """
 
 from __future__ import annotations

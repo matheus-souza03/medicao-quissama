@@ -1,42 +1,10 @@
 import datetime as dt
 
+from relatorio import config as config_relatorio
 from relatorio import principal
 from relatorio.imagens import ErroFoto
-from tests.auxiliares import criar_planilha, foto_jpeg, link
-
-
-def test_gera_relatorio_e_lista_ocorrencias(projeto):
-    carimbo = dt.datetime(2026, 7, 1, 9, 0)
-    linhas = [[carimbo, f"Rua {n}", carimbo, f"{link(f'a{n}')}, {link(f'd{n}')}", "Centro", n] for n in range(1, 14)]
-    linhas[2][3] = link("a3")  # linha 4 da planilha: sem a foto DEPOIS
-    criar_planilha(projeto / "entrada" / "planilha.xlsx", linhas)
-
-    def baixar_falso(ids):
-        return {i: ErroFoto("Foto não encontrada no Google Drive.") if i == "a5" else foto_jpeg() for i in ids}
-
-    destino = principal.gerar(raiz=projeto, baixar_fotos=baixar_falso)
-
-    assert destino == projeto / "saida" / "TESTE.docx"
-    ocorrencias = (projeto / "saida" / "TESTE - ocorrencias.txt").read_text(encoding="utf-8-sig")
-    assert "03/07/2026 – Equipe 1, Ponto 3, foto DEPOIS (linha 4): Link da foto ausente na planilha." in ocorrencias
-    assert "03/07/2026 – Equipe 2, Ponto 2, foto ANTES (linha 6): Foto não encontrada no Google Drive." in ocorrencias
-    assert "1 registro(s) não couberam no período (linha 14)" in ocorrencias
-
-    # Gerar de novo não sobrescreve o relatório anterior (que pode ter sido editado à mão).
-    assert principal.gerar(raiz=projeto, baixar_fotos=baixar_falso) == projeto / "saida" / "TESTE (2).docx"
-
-
-def test_main_mostra_erro_amigavel_sem_planilha(projeto, monkeypatch, capsys):
-    monkeypatch.setattr(principal, "RAIZ", projeto)
-    assert principal.main([]) == 1
-    assert "Nenhuma planilha" in capsys.readouterr().out
-
-
-# ---------- Fotos tiradas à noite ----------
-
-from relatorio import config as config_relatorio  # noqa: E402
-from relatorio.planilha import Registro  # noqa: E402
-from tests.auxiliares import RAIZ_PROJETO  # noqa: E402
+from relatorio.planilha import Registro
+from tests.auxiliares import RAIZ_PROJETO, foto_jpeg, link
 
 MODELO = RAIZ_PROJETO / "modelo" / "modelo_dia.docx"
 # sexta 03/07 e segunda 06/07/2026: 12 vagas
@@ -59,6 +27,23 @@ def montar(registros, pedidos=None):
         return {i: foto_jpeg() for i in ids}
 
     return principal.montar_relatorio(CFG, registros, baixar, MODELO)
+
+
+def test_montar_relatorio_lista_ocorrencias():
+    registros = [registro(n) for n in range(2, 15)]  # 13 lançamentos, linhas 2 a 14; 12 vagas
+    registros[2].link_depois = None  # linha 4: sem a foto DEPOIS
+
+    def baixar_falso(ids):
+        return {i: ErroFoto("Foto não encontrada no Google Drive.") if i == "a6" else foto_jpeg() for i in ids}
+
+    resultado = principal.montar_relatorio(CFG, registros, baixar_falso, MODELO)
+
+    assert "03/07/2026 – Equipe 1, Ponto 3, foto DEPOIS (linha 4): Link da foto ausente na planilha." in resultado.ocorrencias
+    assert "03/07/2026 – Equipe 2, Ponto 2, foto ANTES (linha 6): Foto não encontrada no Google Drive." in resultado.ocorrencias
+    assert any("1 registro(s) não couberam no período (linha 14)" in o for o in resultado.ocorrencias)
+
+
+# ---------- Fotos tiradas à noite ----------
 
 
 def test_faixa_aceita_das_5_45_as_18_15():

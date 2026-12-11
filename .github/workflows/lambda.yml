@@ -7,6 +7,11 @@ on:
     paths:
       - "relatorio/**"
       - "aws/**"
+      - "modelo/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "requirements-servidor.txt"
+      - "requirements-dev.txt"
       - "pytest.ini"
       - ".github/workflows/lambda.yml"
 
@@ -16,6 +21,11 @@ on:
     paths:
       - "relatorio/**"
       - "aws/**"
+      - "modelo/**"
+      - "tests/**"
+      - "requirements.txt"
+      - "requirements-servidor.txt"
+      - "requirements-dev.txt"
       - "pytest.ini"
       - ".github/workflows/lambda.yml"
 
@@ -60,8 +70,8 @@ jobs:
       - name: Guardar pacote para o deploy
         uses: actions/upload-artifact@v4
         with:
-          name: pacote-lambda-embu
-          path: build/relatorio-gerador-embu.zip
+          name: pacote-lambda
+          path: build/relatorio-gerador.zip
           if-no-files-found: error
           retention-days: 7
 
@@ -87,7 +97,7 @@ jobs:
       - name: Baixar o pacote verificado
         uses: actions/download-artifact@v4
         with:
-          name: pacote-lambda-embu
+          name: pacote-lambda
           path: pacote
 
       - name: Conferir identidade OIDC
@@ -120,7 +130,7 @@ jobs:
         run: |
           aws lambda update-function-code \
             --function-name "$FUNCAO" \
-            --zip-file fileb://pacote/relatorio-gerador-embu.zip \
+            --zip-file fileb://pacote/relatorio-gerador.zip \
             --query '{FunctionName:FunctionName,CodeSha256:CodeSha256}' \
             --output json
 
@@ -144,6 +154,6 @@ jobs:
           with open("resposta.json", encoding="utf-8") as arquivo:
               resposta = json.load(arquivo)
           assert resposta.get("ok") is True, resposta
-          assert resposta.get("servico") == "relatorio-embu", resposta
+          assert resposta.get("servico") == "relatorio", resposta
           print("Gerador respondeu:", resposta)
           '
