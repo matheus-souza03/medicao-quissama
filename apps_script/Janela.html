@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <base target="_top" />
+    <meta charset="utf-8" />
+    <!-- Janela do menu "Relatório > Fechar mês" (aberta por abrirFechamento, em Menu.gs).
+       Estilo do app de campo: docs/lancamento_offline/design_app_campo.md -->
+    <style>
+      :root {
+        --amarelo-500: #ffc844; /* Sunglow */
+        --azul-900: #211261; /* Midnight Blue */
+        --azul-700: hsl(249 50% 34%);
+        --azul-100: hsl(249 60% 96%);
+        --texto: var(--azul-900);
+        --texto-suave: hsl(249 14% 36%);
+        --borda: hsl(249 16% 86%);
+        --borda-campo: hsl(249 16% 62%);
+        --superficie: hsl(249 30% 97%);
+        --vermelho-700: hsl(4 72% 40%);
+        --vermelho-50: hsl(4 90% 96%);
+        --verde-700: hsl(145 63% 26%);
+        --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --texto-titulo: 20px;
+        --texto-base: 16px;
+        --texto-pequeno: 14px;
+        --raio: 10px;
+        --foco: 0 0 0 3px var(--amarelo-500), 0 0 0 5px var(--azul-900);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        font-family: var(--fonte);
+        font-size: var(--texto-base);
+        line-height: 1.5;
+        color: var(--texto);
+        background: #fff;
+      }
+      .faixa {
+        height: 6px;
+        background: repeating-linear-gradient(
+          -45deg,
+          var(--amarelo-500) 0 12px,
+          var(--azul-900) 12px 24px
+        );
+      }
+      main {
+        padding: 16px 24px 24px;
+      }
+      h2 {
+        font-size: var(--texto-titulo);
+        margin: 8px 0 16px;
+      }
+      h3 {
+        font-size: var(--texto-base);
+        margin: 20px 0 8px;
+      }
+      p {
+        margin: 0 0 12px;
+      }
+      .detalhe,
+      .lembrete {
+        font-size: var(--texto-pequeno);
+        color: var(--texto-suave);
+      }
+      .lembrete {
+        color: var(--texto);
+        font-weight: 600;
+      }
+      .datas {
+        display: flex;
+        gap: 16px;
+      }
+      .datas .campo {
+        flex: 1;
+      }
+      .campo {
+        margin-bottom: 16px;
+      }
+      label {
+        display: block;
+        font-size: var(--texto-pequeno);
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+      input {
+        width: 100%;
+        height: 48px;
+        padding: 0 12px;
+        font: inherit;
+        color: inherit;
+        border: 1px solid var(--borda-campo);
+        border-radius: var(--raio);
+        background: #fff;
+      }
+      input:focus {
+        outline: none;
+        box-shadow: var(--foco);
+      }
+      input[aria-invalid="true"] {
+        border-color: var(--vermelho-700);
+      }
+      .erro-campo {
+        color: var(--vermelho-700);
+        font-size: var(--texto-pequeno);
+        margin: 4px 0 0;
+        min-height: 0;
+      }
+      .caixa {
+        background: var(--superficie);
+        border: 1px solid var(--borda);
+        border-radius: var(--raio);
+        padding: 12px 16px;
+        font-size: var(--texto-pequeno);
+      }
+      .aviso {
+        background: var(--vermelho-50);
+        color: var(--vermelho-700);
+        border-radius: var(--raio);
+        padding: 12px 16px;
+      }
+      .aviso:empty,
+      .erro-campo:empty {
+        display: none;
+      }
+      ul {
+        margin: 0;
+        padding-left: 20px;
+      }
+      li {
+        margin-bottom: 4px;
+      }
+      .lista-rolavel {
+        max-height: 150px;
+        overflow-y: auto;
+        border: 1px solid var(--borda);
+        border-radius: var(--raio);
+        padding: 8px 12px 8px 28px;
+      }
+      #ocorrencias li {
+        font-size: var(--texto-pequeno);
+      }
+      .links {
+        margin: 0 0 16px;
+      }
+      .botoes {
+        display: flex;
+        gap: 12px;
+        margin-top: 24px;
+        flex-wrap: wrap;
+      }
+      button,
+      .botao {
+        min-height: 48px;
+        padding: 0 20px;
+        font: inherit;
+        font-weight: 600;
+        border-radius: var(--raio);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        text-decoration: none;
+      }
+      button:focus-visible,
+      .botao:focus-visible,
+      a:focus-visible {
+        outline: none;
+        box-shadow: var(--foco);
+      }
+      .principal {
+        background: var(--azul-900);
+        color: #fff;
+        border: 0;
+      }
+      .principal:hover {
+        background: var(--azul-700);
+      }
+      .secundario {
+        background: #fff;
+        color: var(--azul-900);
+        border: 1px solid var(--azul-900);
+      }
+      .secundario:hover {
+        background: var(--azul-100);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .tempo {
+        font-size: var(--texto-titulo);
+        font-variant-numeric: tabular-nums;
+      }
+      .pronto {
+        color: var(--verde-700);
+      }
+      a {
+        color: var(--azul-900);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="faixa"></div>
+    <main>
+      <section id="tela-formulario">
+        <p class="aviso" id="falta-configurar"></p>
+        <form id="formulario" novalidate>
+          <div class="datas">
+            <div class="campo">
+              <label for="data_inicial">Data inicial</label>
+              <input
+                id="data_inicial"
+                inputmode="numeric"
+                placeholder="DD/MM/AAAA"
+                autocomplete="off"
+              />
+              <p class="erro-campo" id="erro-data_inicial"></p>
+            </div>
+            <div class="campo">
+              <label for="data_final">Data final</label>
+              <input
+                id="data_final"
+                inputmode="numeric"
+                placeholder="DD/MM/AAAA"
+                autocomplete="off"
+              />
+              <p class="erro-campo" id="erro-data_final"></p>
+            </div>
+          </div>
+          <div class="campo">
+            <label for="nome_arquivo">Nome do arquivo</label>
+            <input id="nome_arquivo" placeholder="RFM57" autocomplete="off" />
+            <p class="erro-campo" id="erro-nome_arquivo"></p>
+          </div>
+          <p class="caixa" id="configuracoes"></p>
+          <p class="aviso" id="erro-configuracoes"></p>
+          <div class="botoes">
+            <button type="submit" class="principal" id="gerar">
+              Gerar relatório
+            </button>
+            <button type="button" class="secundario" data-fechar>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section id="tela-gerando" hidden>
+        <h2>Gerando o relatório...</h2>
+        <p>Pode levar até um minuto. Não feche esta janela.</p>
+        <p class="tempo" id="tempo">0:00</p>
+      </section>
+
+      <section id="tela-pronto" hidden>
+        <h2 class="pronto" id="titulo-pronto"></h2>
+        <div class="botoes links">
+          <a class="botao secundario" id="baixar" target="_blank" rel="noopener"
+            >Baixar</a
+          >
+          <a class="botao secundario" id="abrir" target="_blank" rel="noopener"
+            >Abrir no Drive</a
+          >
+        </div>
+        <p class="detalhe" id="pasta-relatorio"></p>
+        <p class="detalhe" id="periodo"></p>
+        <h3 id="titulo-ocorrencias">Ocorrências</h3>
+        <ul class="lista-rolavel" id="ocorrencias"></ul>
+        <p class="detalhe" id="mais-ocorrencias"></p>
+        <h3>Fechar o mês</h3>
+        <ul id="corte"></ul>
+        <p class="lembrete" id="lembrete"></p>
+        <p class="aviso" id="erro-fechar"></p>
+        <div class="botoes">
+          <button type="button" class="principal" id="fechar-mes">
+            Fechar o mês
+          </button>
+          <button type="button" class="secundario" id="agora-nao">
+            Agora não
+          </button>
+        </div>
+      </section>
+
+      <section id="tela-erro" hidden>
+        <h2>Não deu certo</h2>
+        <p class="aviso" id="mensagem-erro"></p>
+        <div class="botoes">
+          <button type="button" class="principal" id="voltar">Voltar</button>
+          <button type="button" class="secundario" data-fechar>Fechar</button>
+        </div>
+      </section>
+
+      <section id="tela-fechado" hidden>
+        <h2 class="pronto">Mês fechado</h2>
+        <p id="texto-conclusao"></p>
+        <p id="linhas-antigos"></p>
+        <p>
+          <a id="abrir-antigos" target="_blank" rel="noopener"></a>
+        </p>
+        <p id="texto-relatorio"></p>
+        <p>
+          <a id="abrir-relatorio" target="_blank" rel="noopener"></a>
+        </p>
+        <div class="botoes">
+          <button type="button" class="principal" data-fechar>Fechar</button>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Funções de Logica.gs (a mesma validação do Apps Script), injetadas por abrirFechamento.
+      <?!= codigo ?>
+
+      var DADOS = <?!= dados ?>;
+
+      (function () {
+        var CAMPOS = ["data_inicial", "data_final", "nome_arquivo"];
+        var TELAS = ["formulario", "gerando", "pronto", "erro", "fechado"];
+        var cronometro = null;
+        var $ = function (id) { return document.getElementById(id); };
+
+        function mostrar(tela) {
+          TELAS.forEach(function (nome) { $("tela-" + nome).hidden = nome !== tela; });
+          pararCronometro();
+        }
+
+        function lerCampos() {
+          var dados = {};
+          CAMPOS.forEach(function (campo) { dados[campo] = $(campo).value; });
+          return dados;
+        }
+
+        function marcarErro(campo, mensagem) {
+          CAMPOS.forEach(function (nome) {
+            $("erro-" + nome).textContent = nome === campo ? mensagem : "";
+            $(nome).setAttribute("aria-invalid", nome === campo ? "true" : "false");
+          });
+          if (campo) $(campo).focus();
+        }
+
+        function atualizarConfiguracoes() {
+          if (!DADOS.configuracoes) return;
+          var inicio = lerDataDigitada($("data_inicial").value).valor;
+          var fim = inicio ? lerDataFinal($("data_final").value, inicio).valor : null;
+          $("configuracoes").textContent = resumoConfiguracoes(DADOS.configuracoes, inicio || null, fim || null);
+        }
+
+        function preencherLista(lista, itens) {
+          lista.textContent = "";
+          itens.forEach(function (texto) {
+            var item = document.createElement("li");
+            item.textContent = texto;
+            lista.appendChild(item);
+          });
+        }
+
+        function iniciarCronometro() {
+          var inicio = Date.now();
+          $("tempo").textContent = "0:00";
+          cronometro = setInterval(function () {
+            var segundos = Math.floor((Date.now() - inicio) / 1000);
+            $("tempo").textContent = Math.floor(segundos / 60) + ":" + String(segundos % 60).padStart(2, "0");
+          }, 1000);
+        }
+
+        function pararCronometro() {
+          if (cronometro) clearInterval(cronometro);
+          cronometro = null;
+        }
+
+        function falhou(erro) {
+          $("mensagem-erro").textContent =
+            "Não foi possível falar com a planilha: " + (erro && erro.message ? erro.message : erro) + " Tente de novo.";
+          mostrar("erro");
+        }
+
+        function gerar(evento) {
+          evento.preventDefault();
+          var dados = lerCampos();
+          var validado = validarJanela(dados);
+          if (validado.erro) return marcarErro(validado.campo, validado.erro);
+          marcarErro(null, "");
+          $("gerar").disabled = true;
+          mostrar("gerando");
+          iniciarCronometro();
+          google.script.run.withSuccessHandler(mostrarResultado).withFailureHandler(falhou).gerarRelatorio(dados);
+        }
+
+        function mostrarResultado(resposta) {
+          $("gerar").disabled = false;
+          if (!resposta.ok && resposta.campo) {
+            mostrar("formulario");
+            return marcarErro(resposta.campo, resposta.erro);
+          }
+          if (!resposta.ok) {
+            $("mensagem-erro").textContent = resposta.erro;
+            return mostrar("erro");
+          }
+          var tela = resposta.tela;
+          $("titulo-pronto").textContent = tela.titulo;
+          $("baixar").href = resposta.baixar;
+          $("abrir").href = resposta.abrir;
+          $("pasta-relatorio").textContent = tela.pasta ? "Salvo na pasta " + tela.pasta + "." : "";
+          $("periodo").textContent = tela.periodo ? "Período: " + tela.periodo : "";
+          var total = tela.ocorrencias.length + tela.maisOcorrencias;
+          $("titulo-ocorrencias").textContent = total ? "Ocorrências (" + total + ")" : "Ocorrências";
+          preencherLista($("ocorrencias"), tela.ocorrencias.length ? tela.ocorrencias : ["Nenhuma ocorrência: todas as fotos foram inseridas."]);
+          $("mais-ocorrencias").textContent = tela.maisOcorrencias > 0 ? "e mais " + tela.maisOcorrencias + " no arquivo de ocorrências." : "";
+          preencherLista($("corte"), tela.corte);
+          $("lembrete").textContent = tela.podeFechar ? tela.lembrete : "";
+          $("erro-fechar").textContent = "";
+          $("fechar-mes").hidden = !tela.podeFechar;
+          $("fechar-mes").disabled = false;
+          $("agora-nao").disabled = false;
+          $("agora-nao").textContent = tela.podeFechar ? "Agora não" : "Fechar";
+          mostrar("pronto");
+        }
+
+        function fecharMes() {
+          $("fechar-mes").disabled = true;
+          $("agora-nao").disabled = true;
+          $("fechar-mes").textContent = "Fechando o mês...";
+          google.script.run.withSuccessHandler(mostrarConclusao).withFailureHandler(falhou).confirmarFechamento();
+        }
+
+        function mostrarConclusao(resposta) {
+          $("fechar-mes").textContent = "Fechar o mês";
+          $("fechar-mes").disabled = false;
+          $("agora-nao").disabled = false;
+          if (!resposta.ok && resposta.gerarDeNovo) {
+            $("mensagem-erro").textContent = resposta.erro;
+            return mostrar("erro");
+          }
+          if (!resposta.ok) {
+            $("erro-fechar").textContent = resposta.erro;
+            return;
+          }
+          var conclusao = resposta.conclusao;
+          $("texto-conclusao").textContent = conclusao.texto;
+          $("linhas-antigos").textContent = conclusao.de ? "Lá elas estão nas linhas " + conclusao.de + " a " + conclusao.ate + "." : "";
+          $("abrir-antigos").textContent = 'Abrir a planilha "' + conclusao.planilha + '"';
+          $("abrir-antigos").href = conclusao.url;
+          $("abrir-antigos").hidden = !conclusao.url;
+          var relatorio = conclusao.relatorio || {};
+          $("texto-relatorio").textContent = relatorio.texto || "";
+          $("abrir-relatorio").textContent = relatorio.url ? 'Abrir a planilha "' + relatorio.planilha + '"' : "";
+          $("abrir-relatorio").href = relatorio.url || "";
+          $("abrir-relatorio").hidden = !relatorio.url;
+          mostrar("fechado");
+        }
+
+        function fecharJanela() {
+          google.script.host.close();
+        }
+
+        // Início
+        CAMPOS.forEach(function (campo) { $(campo).value = DADOS.sugestao[campo] || ""; });
+        $("falta-configurar").textContent = DADOS.faltaConfigurar;
+        $("erro-configuracoes").textContent = DADOS.erroConfiguracoes;
+        if (DADOS.erroConfiguracoes) $("erro-configuracoes").textContent += " Corrija a aba e abra esta janela de novo.";
+        $("configuracoes").hidden = !DADOS.configuracoes;
+        $("gerar").disabled = Boolean(DADOS.faltaConfigurar || DADOS.erroConfiguracoes);
+        atualizarConfiguracoes();
+
+        $("formulario").addEventListener("submit", gerar);
+        $("data_inicial").addEventListener("input", atualizarConfiguracoes);
+        $("data_final").addEventListener("input", atualizarConfiguracoes);
+        $("fechar-mes").addEventListener("click", fecharMes);
+        $("agora-nao").addEventListener("click", fecharJanela);
+        $("voltar").addEventListener("click", function () { mostrar("formulario"); });
+        Array.prototype.forEach.call(document.querySelectorAll("[data-fechar]"), function (botao) {
+          botao.addEventListener("click", fecharJanela);
+        });
+        (DADOS.sugestao.data_inicial ? $("gerar") : $("data_inicial")).focus();
+      })();
+    </script>
+  </body>
+</html>

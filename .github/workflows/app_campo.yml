@@ -1,0 +1,45 @@
+name: Deploy GitHub Pages
+
+on: # Definições dos gatilhos
+  push: # Sempre que der um push
+    branches:
+      - main # Na branch main
+    paths:
+      - "app_campo/**" # Se houver alterações na pasta app_campo
+      - ".github/workflows/app_campo.yml" # Ou se houver alterações no arquivo de workflow
+  workflow_dispatch: # Permite que o workflow seja executado manualmente no github actions
+
+permissions: # Permissões do workflow
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency: # Define estratégias de concorrência
+  group: pages # Define o nome da fila que o atual workflow pertence. Workflows com o mesmo nome de fila não podem ser executados ao mesmo tempo
+  cancel-in-progress: false
+
+jobs:
+  build: # Empacota a pasta app_campo num artifact
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Configurar o Pages
+        uses: actions/configure-pages@v5
+
+      - name: Empacotar os arquivos
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./app_campo
+
+  deploy: # Publica no Pages o artifact gerado pelo build
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

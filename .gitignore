@@ -1,0 +1,20 @@
+# Credenciais do Google (nunca versionar)
+credenciais/*
+
+# Planilhas e relatórios de cada mês
+entrada/*
+!entrada/LEIA-ME.txt
+saida/*
+!saida/LEIA-ME.txt
+
+__pycache__/
+.pytest_cache/
+.venv/
+.DS_Store
+~$*
+
+# Configuração local do clasp
+apps_script/.clasp.json
+
+# Pacote do servidor montado por aws/publicar_lambda.sh
+build/
